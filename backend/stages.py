@@ -97,7 +97,7 @@ def run_stage(jid, stage):
     elif stage == 3:
         if not analysis_file.is_file():
             write_json(
-                analysis_file, analysis.analyze_media(source, info["duration"], cfg.sample_seconds)
+                analysis_file, analysis.analyze_media(source, info["duration"], cfg.sample_seconds,temp)
             )
     elif stage == 4:
         if not picksfile.exists():

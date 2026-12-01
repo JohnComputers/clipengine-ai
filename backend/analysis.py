@@ -33,8 +33,28 @@ def tokens(text):
     return WORDS.findall(text.lower())
 
 
-def analyze_media(path, duration, interval):
-    cap = cv2.VideoCapture(str(path))
+def analysis_proxy(source, folder, duration, interval):
+    """Decode long recordings once. Every small proxy frame is independently seekable."""
+    target = folder / "sampled-frames.avi"
+    if target.is_file():
+        return target
+    partial = folder / "sampled-frames.working.avi"
+    cadence = max(.15, interval * .55)
+    for acceleration in (["-hwaccel","auto"], []):
+        command = [binary("ffmpeg"), "-nostdin","-v","error","-y",*acceleration,
+                   "-threads","4","-protocol_whitelist","file,pipe","-i",str(source),
+                   "-an","-sn","-dn","-map","0:v:0","-vf",f"fps=1/{cadence:.4f},scale='min(400,iw)':-2",
+                   "-c:v","mjpeg","-threads","2","-q:v","4",str(partial)]
+        result = subprocess.run(command,capture_output=True,timeout=max(300,duration*2))
+        if result.returncode == 0 and partial.stat().st_size > 0:
+            partial.replace(target)
+            return target
+        partial.unlink(missing_ok=True)
+    raise ValueError("Could not prepare analysis frames from the original.")
+
+def analyze_media(path, duration, interval, folder=None):
+    proxy = analysis_proxy(path,folder,duration,interval) if folder and duration>=180 else path
+    cap = cv2.VideoCapture(str(proxy))
     detector = cv2.CascadeClassifier(
         str(Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml")
     )

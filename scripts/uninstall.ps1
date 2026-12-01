@@ -21,4 +21,9 @@ if (Test-Path -LiteralPath $shortcut) {
     $sc=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
     if ($sc.TargetPath -eq (Join-Path $root 'start.bat')) { Remove-Item -LiteralPath $shortcut }
 }
+$loginShortcut=Join-Path ([Environment]::GetFolderPath('Startup')) 'ClipEngine AI Studio.lnk'
+if (Test-Path -LiteralPath $loginShortcut) {
+    $sc=(New-Object -ComObject WScript.Shell).CreateShortcut($loginShortcut)
+    if ($sc.TargetPath -eq (Join-Path $root '.venv\Scripts\pythonw.exe') -and $sc.WorkingDirectory -eq $root) { Remove-Item -LiteralPath $loginShortcut }
+}
 Write-Host 'Runtime uninstalled. To return, run install.bat.'

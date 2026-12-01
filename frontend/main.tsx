@@ -241,7 +241,7 @@ function App() {
             </div>
           </div>
           <div className="version">
-            ClipEngine Studio <span>v1.0</span>
+            ClipEngine Studio <span>v1.1</span>
           </div>
         </div>
       </aside>
