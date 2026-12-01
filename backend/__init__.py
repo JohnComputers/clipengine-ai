@@ -1,0 +1,1 @@
+"""ClipEngine local application."""
