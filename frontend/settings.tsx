@@ -187,6 +187,7 @@ function AccountRow({
               {[
                 ["made_for_kids", "Videos are made for kids"],
                 ["synthetic", "Disclose altered or synthetic content"],
+                ["use_reserves","Fill gaps today and over the next two days with the highest-scoring quality-checked reserves down to the minimum clip score"],
                 [
                   "automatic",
                   "Authorize Autopilot to upload qualifying clips to this channel using these settings",
@@ -195,7 +196,7 @@ function AccountRow({
                 <label className="check" key={k}>
                   <input
                     type="checkbox"
-                    checked={cfg[k]}
+                    checked={!!cfg[k]}
                     onChange={(e) => edit(k, e.target.checked)}
                   />
                   {l}

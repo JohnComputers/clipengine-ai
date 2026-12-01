@@ -72,6 +72,7 @@ class Schedule(BaseModel):
     window_end: str = "23:59"
     paused: bool = False
     automatic: bool = False
+    use_reserves: bool = False
     privacy: str = "private"
     made_for_kids: bool = False
     synthetic: bool = False

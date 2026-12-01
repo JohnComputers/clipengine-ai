@@ -56,6 +56,17 @@ def test_five_daily_releases_and_advance_uploads():
             assert json.loads(p["options"])["publish_at"] == p["due"]
             assert dt.datetime.fromisoformat(p["next_attempt"]) < due
         assert all(len(v) <= 5 for v in days.values()) and max(map(len, days.values())) == 5
+        execute("DELETE FROM posts WHERE account_id=?", (aid,))
+        execute("UPDATE jobs SET status='ready' WHERE id=?",(jid,))
+        execute("UPDATE clips SET score=CASE ordinal WHEN 0 THEN 79.7 WHEN 1 THEN 77.0 WHEN 2 THEN 70.0 WHEN 3 THEN 85 ELSE 69 END WHERE job_id=?",(jid,))
+        automation.schedule_backlog()
+        assert len(rows("SELECT id FROM posts WHERE account_id=?",(aid,)))==1
+        cfg.use_reserves=True
+        execute("UPDATE accounts SET config=? WHERE id=?",(cfg.model_dump_json(),aid))
+        automation.schedule_backlog()
+        actual=rows("SELECT c.score,p.options FROM posts p JOIN clips c ON c.id=p.clip_id WHERE p.account_id=? ORDER BY julianday(p.due)",(aid,))
+        assert [c["score"] for c in actual]==[85,79.7,77,70]
+        assert [json.loads(c["options"])["reserve"] for c in actual]==[False,True,True,True]
     finally:
         change_settings({"autopilot": False})
         execute("DELETE FROM posts WHERE account_id=?", (aid,))

@@ -157,7 +157,7 @@ def need(table, ident):
 @app.get("/api/health")
 def health():
     one("SELECT 1")
-    return {"app": "ClipEngine AI", "status": "online", "version": "1.1.0"}
+    return {"app": "ClipEngine AI", "status": "online", "version": "1.1.1"}
 
 
 @app.get("/api/state")

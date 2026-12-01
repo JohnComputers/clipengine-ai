@@ -49,6 +49,8 @@ Click a source's authorization status to update or withdraw its permission. Rest
 
 ## Content editing and original files
 
+In **Settings → Accounts → Configure**, enable **Fill gaps** to use reserves on that channel. Autopilot assigns clips above the publication score first. It then fills remaining times today and over the next two days with eligible, quality-checked clips from completed jobs in descending score order, down to your saved minimum clip score. Existing bookings keep their times.
+
 **Settings → Editing → General-audience edit** removes intervals around sampled frames classified locally as sexually explicit or graphically violent. The filter samples twice per second, cuts audio with the picture, mutes detected strong English words and masks them in captions and generated posting text. It skips candidates that lose over a quarter of their duration or fall below the minimum length. The first use downloads about 156 MB of [CLIP model files](https://huggingface.co/Xenova/clip-vit-base-patch32). Review your render for missed content or unnecessary cuts. Platforms decide age restrictions. The option applies to new or regenerated clips.
 
 A YouTube handle or channel URL can be monitored in **Sources → Creator feed**. When the feed supplies viewing links and you have clipping rights, each new eligible video can wait under **Processing queue → Needs original**. Attach its creator-provided original, or sync the completed file as `VIDEO_ID.mp4` (MOV, MKV and WebM also work) into `data/originals-inbox`. Autopilot checks that folder every minute. A creator-provided RSS or Atom feed with direct video enclosures can supply originals automatically. Platform download permission is recorded separately.

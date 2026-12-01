@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.parse import urljoin
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -204,33 +205,42 @@ def schedule_backlog():
             rule = Schedule.model_validate_json(account["config"])
             if rule.paused or not rule.automatic:
                 continue
+            floor = min(cfg.score_min, cfg.publish_min) if rule.use_reserves else cfg.publish_min
             eligible = rows(
-                """SELECT c.*,s.options FROM clips c JOIN sources s ON s.id=c.source_id
-                WHERE c.score>=? AND NOT EXISTS(SELECT 1 FROM posts p WHERE p.clip_id=c.id AND p.account_id=? AND p.platform='YouTube')
-                ORDER BY c.score DESC,c.created LIMIT 100""",
-                (cfg.publish_min, account["id"]),
+                """SELECT c.id,c.source_id,c.score,s.options FROM clips c
+                JOIN sources s ON s.id=c.source_id JOIN jobs j ON j.id=c.job_id
+                WHERE c.score>=? AND (c.score>=? OR j.status='ready')
+                AND json_extract(c.qa,'$.passed')=1
+                AND json_extract(s.permission,'$.confirmed') IS NOT NULL
+                AND COALESCE(json_extract(s.permission,'$.revoked'),0)=0
+                AND NOT EXISTS(SELECT 1 FROM posts p WHERE p.clip_id=c.id AND p.account_id=? AND p.platform='YouTube')
+                ORDER BY c.score DESC,c.created,c.id""",
+                (floor, cfg.publish_min, account["id"]),
             )
             last = one(
                 "SELECT c.source_id FROM posts p JOIN clips c ON c.id=p.clip_id WHERE p.account_id=? ORDER BY p.due DESC LIMIT 1",
                 (account["id"],),
             )
-            eligible.sort(
-                key=lambda c: -(
-                    c["score"] - (3 if last and c["source_id"] == last["source_id"] else 0)
-                )
-            )
+            def priority(clip):
+                reserve = clip["score"] < cfg.publish_min
+                repeat_creator = last and clip["source_id"] == last["source_id"]
+                diversity_penalty = 3 if repeat_creator and not reserve else 0
+                return reserve, -clip["score"] + diversity_penalty
+
+            eligible.sort(key=priority)
+            zone = ZoneInfo(rule.timezone)
+            reserve_end = dt.datetime.now(zone).date() + dt.timedelta(days=2)
             for c in eligible:
-                source = one("SELECT permission FROM sources WHERE id=?", (c["source_id"],))
-                if json.loads(source["permission"]).get("revoked"):
-                    continue
                 allowed = json.loads(c["options"]).get("targets") or []
                 if allowed and account["id"] not in allowed:
                     continue
-                if not json.loads(c["qa"])["passed"]:
-                    continue
                 due = next_slot(account)
+                reserve = c["score"] < cfg.publish_min
+                if reserve and dt.datetime.fromisoformat(due).astimezone(zone).date() > reserve_end:
+                    break
                 opt = {
                     "automatic": True,
+                    "reserve": reserve,
                     "privacy": rule.privacy,
                     "made_for_kids": rule.made_for_kids,
                     "synthetic": rule.synthetic,
@@ -251,7 +261,7 @@ def schedule_backlog():
                             account["id"],
                             due,
                             js(opt),
-                            "Authorized account schedule",
+                            "Quality-checked reserve · score "+str(c["score"]) if reserve else "Authorized account schedule",
                             now(),
                             advance,
                         ),
